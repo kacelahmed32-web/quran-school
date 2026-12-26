@@ -1,0 +1,1 @@
+{"dependencies":{"@supabase/supabase-js":"^2.49.0"},"devDependencies":{"vite":"^6.0.0"},"name":"quran-school-external","private":true,"scripts":{"build":"vite build","dev":"vite","preview":"vite preview"},"type":"module","version":"1.0.0"}
