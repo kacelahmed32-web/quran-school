@@ -16,6 +16,7 @@ let tab = 'home';
 let notice = '';
 let parentCode = sessionStorage.getItem('parent_code') || '';
 let parentView = null;
+let parentLoadSeq = 0;
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today = () => new Date().toISOString().slice(0, 10);
@@ -52,11 +53,12 @@ function landing() {
       <button id="go-teacher">📖 دخول المعلم</button>
     </section>
     <section class="card"><p>الولي يحتاج فقط الكود الخاص بابنه. المعلم يدخل بالبريد وكلمة السر التي ينشئها في Supabase.</p></section>`);
-  document.querySelector('#go-parent').onclick = parentLogin;
-  document.querySelector('#go-teacher').onclick = teacherLogin;
+  document.querySelector('#go-parent').onclick = () => parentLogin();
+  document.querySelector('#go-teacher').onclick = () => teacherLogin();
 }
 
 function parentLogin(error = '') {
+  if (typeof error !== 'string') error = '';
   shell('متابعة وليّ التلميذ', 'أدخل كود ابنك الخاص', `
     <section class="card">
       ${error ? `<div class="error">${esc(error)}</div>` : ''}
@@ -68,16 +70,18 @@ function parentLogin(error = '') {
     </section>`);
   const input = document.querySelector('#code');
   input.oninput = () => { input.value = normalizeCode(input.value); };
-  document.querySelector('#back').onclick = landing;
+  document.querySelector('#back').onclick = () => { parentLoadSeq++; landing(); };
   document.querySelector('#enter').onclick = async () => {
     parentCode = normalizeCode(input.value);
     await loadParent();
   };
-  if (parentCode) loadParent();
+  if (parentCode && !error) loadParent();
 }
 
 async function loadParent() {
+  const seq = ++parentLoadSeq;
   const { data: result, error } = await supabase.rpc('get_parent_view', { p_code: parentCode });
+  if (seq !== parentLoadSeq) return;
   if (error || !result?.ok) return parentLogin(result?.error || 'تعذّر الاتصال، تأكد من الإنترنت وحاول مجددًا');
   parentView = result;
   sessionStorage.setItem('parent_code', parentCode);
@@ -123,6 +127,7 @@ function renderParent() {
 }
 
 function teacherLogin(error = '') {
+  if (typeof error !== 'string') error = '';
   shell('دخول المعلم', 'إدارة المدرسة والطلبة والأولياء', `
     <section class="card">
       ${error ? `<div class="error">${esc(error)}</div>` : ''}
@@ -132,7 +137,7 @@ function teacherLogin(error = '') {
       <button class="btn secondary" id="back" style="width:100%;margin-top:9px">رجوع</button>
       <p class="muted">أنشئ حساب المعلم أولًا من Supabase Dashboard كما في README، ولا تشارك كلمة السر.</p>
     </section>`);
-  document.querySelector('#back').onclick = landing;
+  document.querySelector('#back').onclick = () => landing();
   document.querySelector('#login').onclick = async () => {
     const email = document.querySelector('#email').value.trim();
     const password = document.querySelector('#password').value;
